@@ -6,4 +6,5 @@ import java.util.UUID
 
 interface ProjectRepository : JpaRepository<Project, UUID> {
     fun findAllByOwnerIdOrderByCreatedAtDesc(ownerId: UUID): List<Project>
+    fun findByIdAndOwnerId(id: UUID, ownerId: UUID): Project?
 }

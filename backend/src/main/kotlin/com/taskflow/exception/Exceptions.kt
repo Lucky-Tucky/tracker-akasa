@@ -8,3 +8,5 @@ class ResourceNotFoundException(resource: String, id: Any) :
 
 class ForbiddenException(message: String) : RuntimeException(message)
 
+class FieldValidationException(val field: String, message: String) : RuntimeException(message)
+

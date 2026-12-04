@@ -7,6 +7,8 @@ import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.authentication.BadCredentialsException
 import org.springframework.validation.FieldError
 import org.springframework.web.bind.MethodArgumentNotValidException
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
+import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import java.time.Instant
@@ -92,6 +94,29 @@ class GlobalExceptionHandler {
             )
         )
     }
+
+    @ExceptionHandler(FieldValidationException::class)
+    fun handleFieldValidation(ex: FieldValidationException): ResponseEntity<ApiError> =
+        ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
+            ApiError(
+                timestamp = Instant.now(),
+                status = HttpStatus.BAD_REQUEST.value(),
+                error = "Validation failed",
+                message = "Request payload failed validation",
+                fieldErrors = listOf(FieldErrorDetail(ex.field, ex.message ?: "invalid"))
+            )
+        )
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException::class, HttpMessageNotReadableException::class)
+    fun handleInvalidInput(ex: Exception): ResponseEntity<ApiError> =
+        ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
+            ApiError(
+                timestamp = Instant.now(),
+                status = HttpStatus.BAD_REQUEST.value(),
+                error = "Invalid request",
+                message = "A request parameter or body value is invalid"
+            )
+        )
 
     @ExceptionHandler(IllegalArgumentException::class)
     fun handleIllegalArgument(ex: IllegalArgumentException): ResponseEntity<ApiError> {
