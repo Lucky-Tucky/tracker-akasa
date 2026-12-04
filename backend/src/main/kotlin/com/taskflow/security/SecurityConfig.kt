@@ -1,5 +1,6 @@
 package com.taskflow.security
 
+import com.taskflow.config.JwtFilter
 import com.taskflow.service.UserDetailService
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -12,6 +13,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.http.SessionCreationPolicy
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import org.springframework.security.web.SecurityFilterChain
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter
 import org.springframework.web.cors.CorsConfigurationSource
 
 @EnableWebSecurity
@@ -19,6 +21,7 @@ import org.springframework.web.cors.CorsConfigurationSource
 class SecurityConfig(
     private val userDetailService: UserDetailService,
     private val corsConfigurationSource: CorsConfigurationSource,
+    private val jwtFilter: JwtFilter,
     private val bcryptPasswordEncoder: BCryptPasswordEncoder
 ) {
     @Bean
@@ -39,6 +42,7 @@ class SecurityConfig(
                     .anyRequest().authenticated()
             }
             .formLogin { it.disable() }
+            .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter::class.java)
             .build()
     }
 

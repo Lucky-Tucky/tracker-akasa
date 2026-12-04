@@ -12,9 +12,12 @@ spring:
   h2:
     console:
       enabled: false
+  jwt:
+    key: U3VwZXJTZWN1cmVNYXN0ZXJLZXlGb3JKV1RTaWduaW5nTWFkZVVzaW5nQTI1NkJpdFN0cmluZw
 
 server:
   port: ${SERVER_PORT:8080}
   servlet:
     context-path: /api
+
 
