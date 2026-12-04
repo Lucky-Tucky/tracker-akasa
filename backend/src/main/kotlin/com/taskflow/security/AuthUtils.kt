@@ -5,13 +5,13 @@ import io.jsonwebtoken.Claims
 import io.jsonwebtoken.Jwts
 import io.jsonwebtoken.io.Decoders
 import io.jsonwebtoken.security.Keys
-import org.springframework.stereotype.Component
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.stereotype.Component
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.security.NoSuchAlgorithmException
-import javax.crypto.SecretKey
 import java.util.Date
+import javax.crypto.SecretKey
 
 @Component
 class AuthUtils(
@@ -25,11 +25,14 @@ class AuthUtils(
     }
 
     fun generateJwtToken(user: CustomUserDetail, expiryTime: Long): String {
+        val now = Date()
+        val expiry = Date(now.time + expiryTime * 60_000L)
         return Jwts.builder()
-            .subject(user.username)
-            .claim("userId", user.username)
-            .issuedAt(Date())
-            .expiration(Date(System.currentTimeMillis() + expiryTime * 60 * 1000))
+            .subject(user.userId)
+            .claim("userId", user.userId)
+            .claim("email", user.username) // username here is the userId string; keep claim minimal
+            .issuedAt(now)
+            .expiration(expiry)
             .signWith(getSigningKey())
             .compact()
     }
@@ -41,7 +44,9 @@ class AuthUtils(
             .parseSignedClaims(token)
             .payload
 
-        return claims.subject
+        val userId = claims["userId"] as? String
+        if (!userId.isNullOrBlank()) return userId
+        return claims.subject.orEmpty()
     }
 
     fun hashToken(token: String): String {

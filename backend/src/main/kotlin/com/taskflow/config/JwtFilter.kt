@@ -6,10 +6,12 @@ import com.taskflow.security.AuthUtils
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
+import org.slf4j.LoggerFactory
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.stereotype.Component
 import org.springframework.web.filter.OncePerRequestFilter
+import java.util.UUID
 
 @Component
 class JwtFilter(
@@ -17,6 +19,7 @@ class JwtFilter(
     private val userInfoRepository: UserInfoRepository
 ) : OncePerRequestFilter() {
 
+    private val log = LoggerFactory.getLogger(JwtFilter::class.java)
 
     override fun doFilterInternal(
         request: HttpServletRequest,
@@ -36,22 +39,34 @@ class JwtFilter(
             return
         }
 
-        val id = authUtils.getJwtClaim(token)
-        if (id.isNullOrBlank()) {
+        val userIdClaim = try {
+            authUtils.getJwtClaim(token)
+        } catch (ex: Exception) {
+            log.debug("Rejected JWT: {}", ex.message)
+            filterChain.doFilter(request, response)
+            return
+        }
+        if (userIdClaim.isNullOrBlank()) {
             filterChain.doFilter(request, response)
             return
         }
 
-        val user = userInfoRepository.findById(id as org.hibernate.validator.constraints.UUID).orElse(null)
+        val userId = try {
+            UUID.fromString(userIdClaim)
+        } catch (_: IllegalArgumentException) {
+            filterChain.doFilter(request, response)
+            return
+        }
+        val user = userInfoRepository.findById(userId).orElse(null)
         if (user == null) {
             filterChain.doFilter(request, response)
             return
         }
 
-        val customUserDetail = CustomUserDetail(user)
         val authToken = UsernamePasswordAuthenticationToken(
-            customUserDetail,
+            CustomUserDetail(user),
             null,
+            CustomUserDetail(user).authorities
         )
         SecurityContextHolder.getContext().authentication = authToken
 

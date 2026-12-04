@@ -11,9 +11,12 @@ spring:
       ddl-auto: update
   h2:
     console:
-      enabled: false
+      enabled: true
+      path: /h2-console
   jwt:
     key: U3VwZXJTZWN1cmVNYXN0ZXJLZXlGb3JKV1RTaWduaW5nTWFkZVVzaW5nQTI1NkJpdFN0cmluZw
+  jackson:
+    default-property-inclusion: non_null
 
 server:
   port: ${SERVER_PORT:8080}

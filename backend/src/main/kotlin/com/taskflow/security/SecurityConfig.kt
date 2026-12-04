@@ -12,36 +12,59 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
 import org.springframework.security.config.http.SessionCreationPolicy
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
+import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter
+import org.springframework.web.cors.CorsConfiguration
 import org.springframework.web.cors.CorsConfigurationSource
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 
 @EnableWebSecurity
 @Configuration
 class SecurityConfig(
     private val userDetailService: UserDetailService,
-    private val corsConfigurationSource: CorsConfigurationSource,
-    private val jwtFilter: JwtFilter,
-    private val bcryptPasswordEncoder: BCryptPasswordEncoder
+    private val jwtFilter: JwtFilter
 ) {
+
+    @Bean
+    fun passwordEncoder(): PasswordEncoder = BCryptPasswordEncoder()
+
     @Bean
     fun authenticationProvider(): AuthenticationProvider {
         return DaoAuthenticationProvider(userDetailService).apply {
-            setPasswordEncoder(bcryptPasswordEncoder)
+            setPasswordEncoder(passwordEncoder())
         }
     }
 
     @Bean
-    fun filterChain(httpSecurity: HttpSecurity) : SecurityFilterChain{
+    fun corsConfigurationSource(): CorsConfigurationSource {
+        val config = CorsConfiguration().apply {
+            allowedOrigins = listOf("http://localhost:5173", "http://localhost:3000")
+            allowedMethods = listOf("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+            allowedHeaders = listOf("Authorization", "Content-Type", "Accept")
+            exposedHeaders = listOf("Authorization")
+            allowCredentials = true
+            maxAge = 3600
+        }
+        val source = UrlBasedCorsConfigurationSource()
+        source.registerCorsConfiguration("/**", config)
+        return source
+    }
+
+    @Bean
+    fun filterChain(httpSecurity: HttpSecurity): SecurityFilterChain {
         return httpSecurity
-            .csrf { csrfConfigurer -> csrfConfigurer.disable() }
+            .cors { it.configurationSource(corsConfigurationSource()) }
+            .csrf { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests { requests ->
                 requests
-                    .requestMatchers("/auth/**").permitAll()
+                    .requestMatchers("/auth/**", "/h2-console/**").permitAll()
                     .anyRequest().authenticated()
             }
+            .headers { it.frameOptions { frame -> frame.sameOrigin() } }
             .formLogin { it.disable() }
+            .httpBasic { it.disable() }
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter::class.java)
             .build()
     }
@@ -50,5 +73,4 @@ class SecurityConfig(
     fun authenticationManager(config: AuthenticationConfiguration): AuthenticationManager {
         return config.authenticationManager
     }
-
 }
