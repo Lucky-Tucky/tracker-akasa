@@ -62,7 +62,6 @@ class AuthService(
         return AuthResponse(
             token = token,
             user = UserSummary(
-                id = user.id!!,
                 name = user.name,
                 email = user.email
             )

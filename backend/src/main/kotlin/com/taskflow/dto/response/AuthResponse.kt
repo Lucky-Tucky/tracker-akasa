@@ -10,7 +10,6 @@ data class AuthResponse(
 )
 
 data class UserSummary(
-    val id: UUID,
     val name: String,
     val email: String
 )
