@@ -16,7 +16,10 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import java.util.UUID
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = ["spring.jwt.key=VGFza0Zsb3cgaW50ZWdyYXRpb24gdGVzdCBzaWduaW5nIGtleSBvbmx5OyBuZXZlciB1c2Ugb3V0c2lkZSB0ZXN0cw=="]
+)
 class TaskFlowIntegrationTest {
     @Autowired
     private lateinit var restTemplate: TestRestTemplate
