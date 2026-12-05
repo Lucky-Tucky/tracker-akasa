@@ -1,0 +1,29 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: backend
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-U3VwZXJTZWN1cmVNYXN0ZXJLZXlGb3JKV1RTaWduaW5nTWFkZVVzaW5nQTI1NkJpdFN0cmluZw}
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_DATASOURCE_URL: jdbc:h2:file:/data/taskflow;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
+    volumes:
+      - taskflow-data:/data
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: frontend
+      args:
+        VITE_API_BASE_URL: /api
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
+volumes:
+  taskflow-data:
